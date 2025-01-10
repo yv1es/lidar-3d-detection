@@ -1,0 +1,50 @@
+data:
+  root: data/kitti
+  train_split: train
+  val_split: val
+  class_name: Car
+  proposal_dir: proposals       # KITTI-format first-stage detections, relative to root
+  jitter:                       # used when proposal_dir is missing
+    per_object: 24
+    num_background: 96
+  max_proposals: 300
+  camera_fov_only: true
+  roi_margin: 1.0               # meters added on every side before pooling
+  roi_points: 512
+  rois_per_frame: 64
+  max_foreground: 32
+  hard_ratio: 0.5
+  fg_iou: 0.55
+  bg_iou: 0.45
+  hard_bg_iou: 0.05
+
+model:
+  in_channels: 2                # intensity, range
+  num_centers: [128, 32, null]
+  radii: [0.4, 0.8, null]
+  num_neighbors: [32, 32, null]
+  mlps: [[64, 64, 128], [128, 128, 256], [256, 256, 512]]
+  attention_heads: 4
+  cls_fc: [256, 256]
+  reg_fc: [256, 256]
+
+loss:
+  reg_iou: 0.55
+  pos_iou: 0.6
+  neg_iou: 0.45
+  size_weight: 3.0
+
+train:
+  epochs: 35
+  batch_frames: 6
+  lr: 0.001
+  weight_decay: 0.01
+  workers: 4
+  output_dir: runs/refine
+  eval_every: 1
+
+eval:
+  score_threshold: 0.3
+  nms_threshold: 0.1
+  recall_iou: 0.5
+  ap_iou: 0.7
