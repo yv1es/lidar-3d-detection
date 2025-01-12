@@ -22,3 +22,4 @@ lidar3d = { path = ".", editable = true }
 
 [tasks]
 test = "pytest -q tests"
+train = "python -m lidar3d.train --config configs/refine.yaml"
