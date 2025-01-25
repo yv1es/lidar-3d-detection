@@ -1,4 +1,4 @@
-"""Render the demo media for one frame: orbiting LiDAR view (mp4) and a camera projection PNG.
+"""Render the demo media for one frame: orbiting LiDAR view (mp4 + gif) and a camera projection PNG.
 
     python -m lidar3d.render --root data/sample --frame 000000
     python -m lidar3d.render --detections runs/refine/val_detections   # overlay predictions
@@ -37,6 +37,20 @@ def encode_video(frames_iter, path, size, fps):
         raise RuntimeError("ffmpeg failed while encoding the video")
 
 
+def encode_gif(frames_iter, path, size, fps, colors=48):
+    """Palette-optimized GIF straight from raw frames (no dithering: point clouds compress badly)."""
+    command = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+               "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-", "-filter_complex",
+               f"split[a][b];[a]palettegen=max_colors={colors}:stats_mode=full[p];[b][p]paletteuse=dither=none",
+               str(path)]
+    process = subprocess.Popen(command, stdin=subprocess.PIPE)
+    for frame in frames_iter:
+        process.stdin.write(frame.tobytes())
+    process.stdin.close()
+    if process.wait() != 0:
+        raise RuntimeError("ffmpeg failed while encoding the gif")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", default="data/sample")
@@ -48,6 +62,9 @@ def main(argv=None):
     parser.add_argument("--width", type=int, default=1920)
     parser.add_argument("--height", type=int, default=1080)
     parser.add_argument("--color-by", choices=("height", "intensity"), default="height")
+    parser.add_argument("--gif-width", type=int, default=960)
+    parser.add_argument("--gif-fps", type=int, default=12)
+    parser.add_argument("--gif-seconds", type=float, default=8.0)
     parser.add_argument("--still-only", action="store_true", help="skip the animation")
     args = parser.parse_args(argv)
 
@@ -89,11 +106,24 @@ def main(argv=None):
             camera.distance = 38 + 4 * np.cos(2 * np.pi * phase)
             yield renderer.render(np.pi + 2 * np.pi * phase)
 
+    def swing(camera, renderer, num_frames):
+        for i in tqdm(range(num_frames), desc="gif", leave=False):
+            phase = i / num_frames
+            camera.elevation = np.radians(31 + 5 * np.cos(2 * np.pi * phase))
+            camera.distance = 45.0
+            yield renderer.render(1.18 * np.pi + 0.6 * np.sin(2 * np.pi * phase))
+
     video = out / f"{args.frame}_orbit.mp4"
     camera, renderer = make_renderer(args.width, args.height, antialiased=True)
     encode_video(full_orbit(camera, renderer, int(round(args.seconds * args.fps))), video,
                  (args.width, args.height), args.fps)
     print(f"wrote {video}")
+
+    gif = out / f"{args.frame}_orbit.gif"
+    gif_size = (args.gif_width, int(round(args.gif_width * args.height / args.width / 2)) * 2)
+    camera, renderer = make_renderer(*gif_size, antialiased=False)
+    encode_gif(swing(camera, renderer, int(round(args.gif_seconds * args.gif_fps))), gif, gif_size, args.gif_fps)
+    print(f"wrote {gif} ({gif.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":
