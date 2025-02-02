@@ -1,5 +1,9 @@
 <h1 align="center">LiDAR 3D Vehicle Detection</h1>
 
+<p align="center">
+  <img src="media/000000_orbit.gif" alt="Orbiting view of a KITTI LiDAR sweep with 3D car boxes" width="100%">
+</p>
+
 A two-stage 3D object detector for cars in KITTI-style LiDAR scans. A first stage proposes rough
 3D boxes; this repo is the second stage. It pools the points inside each enlarged proposal, moves them
 into the proposal's own frame, encodes them with PointNet++ set abstraction plus self-attention, and
@@ -21,6 +25,19 @@ pixi install
 pixi run render   # orbit animation + camera projection of the bundled sample frames -> media/
 pixi run test     # IoU, NMS, target assignment, PointNet++ ops, model forward/backward, a short training run
 ```
+
+<p align="center">
+  <img src="media/000000_camera.png" alt="LiDAR points and 3D boxes projected into the camera image, with a bird's-eye view" width="100%">
+</p>
+
+The camera panel projects every LiDAR point that falls into the image (colored by depth) and draws the
+3D boxes through the camera calibration. The bird's-eye view below shows the same boxes with a heading tick.
+Both renders show **ground truth only**: no trained weights come with this repo. Pass
+`--detections <dir>` to `python -m lidar3d.render` to draw predictions in orange.
+
+<p align="center">
+  <img src="media/000001_camera.png" alt="Second sample frame" width="100%">
+</p>
 
 ## Training
 
