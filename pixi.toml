@@ -1,4 +1,4 @@
-[project]
+[workspace]
 name = "lidar-3d-detection"
 version = "0.1.0"
 description = "Two-stage LiDAR 3D vehicle detection with a pure-PyTorch PointNet++ refinement head"
@@ -8,14 +8,14 @@ platforms = ["linux-64", "osx-arm64"]
 
 [dependencies]
 python = "3.12.*"
-numpy = "2.2.0.*"
-pytorch-cpu = "2.5.1.*"
-matplotlib-base = "3.9.4.*"
-pyyaml = "6.0.2.*"
-tqdm = "4.67.1.*"
-pillow = "11.0.0.*"
-ffmpeg = "7.1.0.*"
-pytest = "8.3.4.*"
+numpy = ">=2.5"
+pytorch-cpu = ">=2.15"
+matplotlib-base = ">=3.10"
+pyyaml = ">=6.0"
+tqdm = ">=4.70"
+pillow = ">=13"
+ffmpeg = ">=9"
+pytest = ">=9"
 
 [pypi-dependencies]
 lidar3d = { path = ".", editable = true }
