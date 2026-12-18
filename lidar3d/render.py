@@ -24,9 +24,15 @@ def corners_in_velodyne(calib, boxes):
     return calib.rect_to_velo(box_corners(boxes).reshape(-1, 3)).reshape(-1, 8, 3)
 
 
-def encode_video(frames_iter, path, size, fps):
+def find_ffmpeg():
     ffmpeg = shutil.which("ffmpeg")
-    command = [ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+    if ffmpeg is None:
+        raise SystemExit("ffmpeg not found on PATH (run through `pixi run render` or install ffmpeg)")
+    return ffmpeg
+
+
+def encode_video(frames_iter, path, size, fps):
+    command = [find_ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-",
                "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", str(path)]
     process = subprocess.Popen(command, stdin=subprocess.PIPE)
@@ -39,7 +45,7 @@ def encode_video(frames_iter, path, size, fps):
 
 def encode_gif(frames_iter, path, size, fps, colors=48):
     """Palette-optimized GIF straight from raw frames (no dithering: point clouds compress badly)."""
-    command = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+    command = [find_ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                "-s", f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-", "-filter_complex",
                f"split[a][b];[a]palettegen=max_colors={colors}:stats_mode=full[p];[b][p]paletteuse=dither=none",
                str(path)]
@@ -100,14 +106,14 @@ def main(argv=None):
         return camera, renderer
 
     def full_orbit(camera, renderer, num_frames):
-        for i in tqdm(range(num_frames), desc="orbit", leave=False):
+        for i in tqdm(range(num_frames), desc="orbit", leave=False, disable=None):
             phase = i / num_frames
             camera.elevation = np.radians(27 + 7 * np.sin(2 * np.pi * phase))
             camera.distance = 38 + 4 * np.cos(2 * np.pi * phase)
             yield renderer.render(np.pi + 2 * np.pi * phase)
 
     def swing(camera, renderer, num_frames):
-        for i in tqdm(range(num_frames), desc="gif", leave=False):
+        for i in tqdm(range(num_frames), desc="gif", leave=False, disable=None):
             phase = i / num_frames
             camera.elevation = np.radians(31 + 5 * np.cos(2 * np.pi * phase))
             camera.distance = 45.0
