@@ -23,4 +23,5 @@ lidar3d = { path = ".", editable = true }
 [tasks]
 test = "pytest -q tests"
 train = "python -m lidar3d.train --config configs/refine.yaml"
+fetch-sequence = "python -m lidar3d.fetch --drive 2011_09_26_drive_0015 --frames 0:250"
 render = { cmd = "python -m lidar3d.render --root data/sample --frame 000000 --out media && python -m lidar3d.render --root data/sample --frame 000001 --out media --still-only" }

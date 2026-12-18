@@ -5,3 +5,4 @@ __pycache__/
 runs/
 data/kitti/
 media/*.mp4
+data/raw/
