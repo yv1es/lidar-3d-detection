@@ -1,4 +1,5 @@
 import argparse
+import itertools
 import json
 import time
 from pathlib import Path
@@ -10,7 +11,7 @@ from torch.utils.data import DataLoader
 
 from .dataset import RoiDataset, collate_rois
 from .evaluate import evaluate, recall
-from .kitti import write_detections, read_objects
+from .kitti import read_objects, write_detections
 from .losses import RefinementLoss
 from .model import RefinementNet
 from .postprocess import final_detections
@@ -29,7 +30,7 @@ def load_config(path, overrides=()):
 
 def make_loader(dataset, batch_frames, workers, shuffle):
     return DataLoader(dataset, batch_size=batch_frames, shuffle=shuffle, num_workers=workers,
-                      collate_fn=collate_rois, persistent_workers=False)
+                      collate_fn=collate_rois)
 
 
 def train_one_epoch(model, loader, criterion, optimizer, scheduler, device, log_every=20):
@@ -130,9 +131,7 @@ def main(argv=None):
     for epoch in range(train_cfg["epochs"]):
         train_set.epoch = epoch
         start = time.time()
-        loader = train_loader
-        if args.max_steps is not None:
-            loader = [b for _, b in zip(range(args.max_steps), train_loader)]
+        loader = itertools.islice(train_loader, steps_per_epoch)
         losses = train_one_epoch(model, loader, criterion, optimizer, scheduler, device)
         torch.save({"model": model.state_dict(), "config": config, "epoch": epoch}, output_dir / "last.pt")
         line = f"epoch {epoch:3d}  {time.time() - start:6.1f}s  " + "  ".join(f"{k} {v:.4f}" for k, v in losses.items())
